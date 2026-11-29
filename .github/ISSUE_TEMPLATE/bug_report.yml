@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post real backups, passwords, secrets, OTP codes or the regular tool output here.** They give access to your accounts.
+        If you need to share a backup, create one with dummy tokens only. The `--check` report contains no secrets, but please review it for account names you'd rather keep private.
+  - type: input
+    id: version
+    attributes:
+      label: Tool version
+      description: Output of `freeotp-export-reader --version`
+    validations:
+      required: true
+  - type: input
+    id: freeotp-version
+    attributes:
+      label: FreeOTP version
+      description: Shown in the FreeOTP app under "About"
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run the tool?
+      options:
+        - Standalone executable
+        - Single script with uv
+        - uvx / installed package
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead, including error messages (with any secrets removed)
+    validations:
+      required: true

@@ -1,0 +1,4 @@
+graft tests
+graft docs
+include CHANGELOG.md zensical.toml
+global-exclude *.py[co] __pycache__

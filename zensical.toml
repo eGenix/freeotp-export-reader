@@ -1,0 +1,66 @@
+[project]
+site_name = "freeotp-export-reader"
+site_description = "Extract OTP token details from a FreeOTP (Android) backup for use with KeePass OTP"
+site_author = "Marc-André Lemburg, eGenix.com Software, Skills and Services GmbH"
+site_url = "https://egenix.github.io/freeotp-export-reader/"
+copyright = "Copyright &copy; 2026 eGenix.com Software, Skills and Services GmbH, Langenfeld, Germany"
+repo_url = "https://github.com/eGenix/freeotp-export-reader"
+repo_name = "eGenix/freeotp-export-reader"
+edit_uri = "blob/main/docs/"
+docs_dir = "docs"
+site_dir = "site"
+
+nav = [
+  { "Home" = "index.md" },
+  { "Usage" = "usage.md" },
+  { "Output format" = "output.md" },
+  { "Importing into KeePass" = "keepass.md" },
+  { "Tokens which cannot be decrypted" = "undecryptable.md" },
+  { "Security" = "security.md" },
+  { "Development" = "development.md" },
+  { "Changelog" = "changelog.md" },
+]
+
+[project.theme]
+language = "en"
+# No web fonts: everything needed is served from the site itself
+font = false
+features = [
+  "content.action.view",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
+pymdownx.superfences = {}

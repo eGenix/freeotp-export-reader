@@ -1,0 +1,126 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check version and changelog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          python-version: "3.14"
+          # No caches for release builds (cache poisoning)
+          enable-cache: false
+      - run: uv sync --locked
+      - name: Check that the tag matches the project version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: uv run just check-tag "$TAG"
+      - name: Extract the release notes from the changelog
+        run: uv run just release-notes > release-notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+
+  dist:
+    name: Packages and script
+    needs: [check, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          python-version: "3.14"
+          # No caches for release builds (cache poisoning)
+          enable-cache: false
+      - run: uv sync --locked
+      - run: uv run just build
+      - name: Collect the distribution files
+        run: |
+          mkdir dist
+          cp build/*.whl build/*.tar.gz dist/
+          cp freeotp_export_reader.py "dist/freeotp_export_reader-$(uv version --short).py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist-packages
+          path: dist/*
+          if-no-files-found: error
+
+  exe:
+    name: Executable (${{ matrix.os }})
+    needs: [check, tests]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          python-version: "3.14"
+          # No caches for release builds (cache poisoning)
+          enable-cache: false
+      - run: uv sync --locked --group build
+      - run: uv run just exe
+      - name: Smoke test the executable
+        run: |
+          exe=$(ls build/exe/*)
+          FREEOTP_EXPORT_READER_EXE="$exe" uv run pytest tests/test_executable.py --no-cov -v
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist-exe-${{ matrix.os }}
+          path: build/exe/*
+          if-no-files-found: error
+
+  release:
+    name: GitHub release
+    needs: [check, dist, exe]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release-notes
+      - name: Create checksums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --verify-tag --title "$TAG" \
+            --notes-file release-notes.md dist/*

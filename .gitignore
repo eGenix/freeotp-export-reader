@@ -1,0 +1,25 @@
+# Agent configuration (never part of the project distribution)
+agent/
+CLAUDE.md
+
+# Build artifacts
+*.egg-info/
+build/
+dist/
+site/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+.ruff_cache/
+
+# Editor backups
+*~
+*.bak
+
+# Never commit real backups or exported secrets
+*.json
+private/
